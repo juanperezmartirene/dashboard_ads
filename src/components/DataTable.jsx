@@ -12,7 +12,7 @@ import {
   Pagination, PaginationContent, PaginationEllipsis,
   PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
 } from '@/components/ui/pagination'
-import { ExternalLink, X, Calendar, MapPin, DollarSign, Eye, FileText, Tag, Image, Play, Users, Map } from 'lucide-react'
+import { ExternalLink, X, Calendar, MapPin, DollarSign, Eye, FileText, Tag, Image, Play, Users, Map, Building2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useClickOutside } from '@/hooks/use-click-outside'
 import DemoPyramid from '@/components/DemoPyramid'
@@ -169,7 +169,7 @@ function useAdMedia(adId) {
   return media
 }
 
-function AdDetail({ row: initialRow, layoutId, onClose }) {
+function AdDetail({ row: initialRow, layoutId, onClose, onExplorePage, pageAdCount }) {
   const ref = useRef(null)
   useClickOutside(ref, onClose)
   const row = useFullAdRow(initialRow)
@@ -487,6 +487,26 @@ function AdDetail({ row: initialRow, layoutId, onClose }) {
                 <span className="text-gray-700 font-mono">{row.id}</span>
               </div>
             )}
+            {row.page_id != null && (
+              <div>
+                <span className="text-gray-400">ID de página:</span>{' '}
+                <span className="text-gray-700 font-mono">{row.page_id}</span>
+              </div>
+            )}
+            {row.page_id != null && onExplorePage && (
+              <div className="col-span-2">
+                <button
+                  type="button"
+                  onClick={() => onExplorePage(row.page_id, row.page_name)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-sm border border-gray-200 text-gray-700 hover:border-sky-400 hover:text-sky-700 transition-colors"
+                >
+                  <Building2 className="size-3" />
+                  {pageAdCount > 0
+                    ? `Ver los ${pageAdCount.toLocaleString('es-UY')} anuncios de esta página`
+                    : 'Ver todos los anuncios de esta página'}
+                </button>
+              </div>
+            )}
           </motion.div>
 
           {/* Footer */}
@@ -525,14 +545,42 @@ export default function DataTable({ data }) {
   const [etapaFilter, setEtapaFilter] = useState('Todas')
   const [page,        setPage]        = useState(0)
   const [selected,    setSelected]    = useState(null)  // { row, layoutId }
+  const [pageId,      setPageId]      = useState('')    // page_id exacto ('' = todas)
+  const [pageInput,   setPageInput]   = useState('')    // texto del combobox de página
+
+  // Índice de páginas (page_id -> nombre + cantidad de anuncios) sobre los datos recibidos
+  const pageIndex = useMemo(() => {
+    const map = new Map()
+    data.forEach(r => {
+      if (!r.page_id) return
+      const key = String(r.page_id)
+      const entry = map.get(key)
+      if (entry) { entry.count += 1 }
+      else map.set(key, { page_id: key, page_name: r.page_name || 'Sin nombre', count: 1 })
+    })
+    return [...map.values()]
+      .map(p => ({ ...p, label: `${p.page_name} · ${p.page_id}` }))
+      .sort((a, b) => b.count - a.count || a.page_name.localeCompare(b.page_name, 'es'))
+  }, [data])
+
+  const pageById = useMemo(
+    () => new Map(pageIndex.map(p => [p.page_id, p])),
+    [pageIndex]
+  )
+  const selectedPage = pageId ? pageById.get(pageId) : null
 
   const filtered = useMemo(() => {
     let rows = [...data]
+
+    if (pageId) {
+      rows = rows.filter(r => String(r.page_id || '') === pageId)
+    }
 
     if (search.trim()) {
       const q = search.toLowerCase()
       rows = rows.filter(r =>
         String(r.id || '').includes(q) ||
+        String(r.page_id || '').includes(q) ||
         (r.page_name || '').toLowerCase().includes(q) ||
         (r.text_body || r.texto_anuncio_completo || '').toLowerCase().includes(q) ||
         (r.part_org || '').toLowerCase().includes(q) ||
@@ -560,7 +608,7 @@ export default function DataTable({ data }) {
     }
 
     return rows
-  }, [data, search, partido, etapaFilter, sort])
+  }, [data, search, partido, etapaFilter, sort, pageId])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage   = Math.min(page, totalPages - 1)
@@ -574,12 +622,34 @@ export default function DataTable({ data }) {
   const handlePartido = (val) => { setPartido(val); setPage(0) }
   const handleEtapa   = (val) => { setEtapaFilter(val); setPage(0) }
 
+  // Combobox de página: acepta el page_id exacto o la etiqueta "Nombre · page_id" del datalist
+  const handlePageInput = (val) => {
+    setPageInput(val)
+    const trimmed = val.trim()
+    if (!trimmed) { setPageId(''); setPage(0); return }
+    const fromLabel = trimmed.includes('·') ? trimmed.split('·').pop().trim() : trimmed
+    if (pageById.has(fromLabel)) { setPageId(fromLabel); setPage(0) }
+    else if (pageId) { setPageId(''); setPage(0) }
+  }
+
+  const clearPageFilter = () => { setPageId(''); setPageInput(''); setPage(0) }
+
+  const explorePage = (id, name) => {
+    const key = String(id)
+    const entry = pageById.get(key)
+    setPageId(key)
+    setPageInput(entry ? entry.label : `${name || 'Sin nombre'} · ${key}`)
+    setPage(0)
+    setSelected(null)
+  }
+
   const reset = () => {
     setSearch(''); setPartido('Todos'); setEtapaFilter('Todas')
+    setPageId(''); setPageInput('')
     setSort({ key: 'page_name', dir: 'asc' }); setPage(0)
   }
 
-  const hasFilters = search.trim() || partido !== 'Todos' || etapaFilter !== 'Todas'
+  const hasFilters = search.trim() || partido !== 'Todos' || etapaFilter !== 'Todas' || pageId
 
   const openDetail = (row) => {
     setSelected({ row, layoutId: `ad-expand-${row.id}` })
@@ -593,11 +663,26 @@ export default function DataTable({ data }) {
         {/* ── Filtros ── */}
         <div className="flex flex-wrap items-center gap-3 mb-4">
           <Input
-            placeholder="Buscar por página, partido, candidato o texto..."
+            placeholder="Buscar por página, ID, partido, candidato o texto..."
             value={search}
             onChange={e => handleSearch(e.target.value)}
             className="max-w-xs text-sm"
           />
+          <Input
+            list="datatable-page-options"
+            placeholder="Explorar por página (nombre o page_id)..."
+            value={pageInput}
+            onChange={e => handlePageInput(e.target.value)}
+            className="max-w-xs text-sm"
+            aria-label="Filtrar tabla por página anunciante"
+          />
+          <datalist id="datatable-page-options">
+            {pageIndex.map(p => (
+              <option key={p.page_id} value={p.label}>
+                {p.count.toLocaleString('es-UY')} anuncios
+              </option>
+            ))}
+          </datalist>
           <select
             value={partido}
             onChange={e => handlePartido(e.target.value)}
@@ -627,6 +712,28 @@ export default function DataTable({ data }) {
             {filtered.length.toLocaleString('es-UY')} registros
           </span>
         </div>
+
+        {/* ── Chip de página activa ── */}
+        {selectedPage && (
+          <div className="flex items-center gap-2 mb-4">
+            <span className="inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1 rounded-sm bg-sky-50 text-sky-800 border border-sky-100">
+              <Building2 className="size-3" />
+              <span className="truncate max-w-[18rem]">{selectedPage.page_name}</span>
+              <span className="font-mono text-sky-600">{selectedPage.page_id}</span>
+              <span className="text-sky-500">
+                · {selectedPage.count.toLocaleString('es-UY')} anuncios
+              </span>
+              <button
+                type="button"
+                onClick={clearPageFilter}
+                aria-label="Quitar filtro de página"
+                className="text-sky-500 hover:text-sky-800 transition-colors"
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          </div>
+        )}
 
         {/* ── Tabla ── */}
         <div className="overflow-x-auto rounded border border-gray-200">
@@ -838,6 +945,8 @@ export default function DataTable({ data }) {
               row={selected.row}
               layoutId={selected.layoutId}
               onClose={closeDetail}
+              onExplorePage={explorePage}
+              pageAdCount={pageById.get(String(selected.row.page_id))?.count || 0}
             />
           )}
         </AnimatePresence>
