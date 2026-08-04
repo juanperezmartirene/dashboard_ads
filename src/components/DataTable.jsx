@@ -12,7 +12,12 @@ import {
   Pagination, PaginationContent, PaginationEllipsis,
   PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
 } from '@/components/ui/pagination'
-import { ExternalLink, X, Calendar, MapPin, DollarSign, Eye, FileText, Tag, Image, Play, Users, Map, Building2 } from 'lucide-react'
+// Los iconos Map e Image se importan con alias: sus nombres sombrean los globales
+// `Map` e `Image`, y este modulo construye `new Map(...)` para el indice de paginas.
+import {
+  ExternalLink, X, Calendar, MapPin, DollarSign, Eye, FileText, Tag, Play, Users, Building2,
+  Image as ImageIcon, Map as MapIcon,
+} from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useClickOutside } from '@/hooks/use-click-outside'
 import DemoPyramid from '@/components/DemoPyramid'
@@ -341,7 +346,7 @@ function AdDetail({ row: initialRow, layoutId, onClose, onExplorePage, pageAdCou
               transition={{ delay: 0.2 }}
             >
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-1">
-                {media.type === 'video' ? <Play className="size-3" /> : <Image className="size-3" />}
+                {media.type === 'video' ? <Play className="size-3" /> : <ImageIcon className="size-3" />}
                 {media.type === 'video' ? 'Video del anuncio' : 'Imagen del anuncio'}
               </p>
               {media.type === 'image' ? (
@@ -412,7 +417,7 @@ function AdDetail({ row: initialRow, layoutId, onClose, onExplorePage, pageAdCou
                 {adDetails.region && (
                   <div>
                     <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-2 flex items-center gap-1">
-                      <Map className="size-3" /> Distribución geográfica
+                      <MapIcon className="size-3" /> Distribución geográfica
                     </p>
                     <RegionMap data={adDetails.region} />
                   </div>
