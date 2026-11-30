@@ -27,16 +27,16 @@ export default function PageInforme() {
   const { datos, error, reintentar } = useDatos(cargar)
   const r = useMemo(() => {
     if (!datos) return null
-    const [[clasif, corr], pubs] = datos
+    const [[clasif], pubs] = datos
     const filas = clasif.filas
     const pct = (campo, v) => { const { n, k } = contarMensajes(v == null ? filas : filas.filter(x => x[campo] === v)); return Object.fromEntries(CATEGORIAS.map((c, i) => [c.key, k[i] / n])) }
     const juntos = (a, b) => { const x = filas.filter(f => (f.mask >> CAT_POR_KEY[a].bit) & 1); return x.filter(f => (f.mask >> CAT_POR_KEY[b].bit) & 1).length / x.length }
     const total = filas.reduce((s, f) => s + f.gasto, 0)
     const gasto = Object.fromEntries(CATEGORIAS.map(c => [c.key, filas.filter(f => (f.mask >> c.bit) & 1).reduce((s, f) => s + f.gasto, 0) / total]))
-    const prev = Object.fromEntries(prevalencia(filas, corr).map(x => [x.c.key, x]))
+    const prev = Object.fromEntries(prevalencia(filas).map(x => [x.c.key, x]))
     const posts = pubs.publicaciones.filter(p => p.nCorpus > 0)
     const med = (red, partido) => mediana(posts.filter(p => p.red === red && (!partido || p.partido === partido)).map(p => p.c1).filter(v => v != null))
-    return { filas, corr, pct, juntos, gasto, prev, posts, pubs, med, sinVideo: filas.filter(f => f.formato !== 'video').length / filas.length, media: filas.reduce((s, f) => { let c = 0; for (let i = 0; i < 6; i++) c += (f.mask >> i) & 1; return s + c }, 0) / filas.length,
+    return { filas, pct, juntos, gasto, prev, posts, pubs, med, sinVideo: filas.filter(f => f.formato !== 'video').length / filas.length, media: filas.reduce((s, f) => { let c = 0; for (let i = 0; i < 6; i++) c += (f.mask >> i) & 1; return s + c }, 0) / filas.length,
       etapaN: e => filas.filter(f => f.etapa === e).length, vinc: pubs.anuncios.filter(a => vinculado(a, '', false)).length }
   }, [datos])
 
@@ -53,18 +53,17 @@ export default function PageInforme() {
           <article className="min-w-0">
             <Apartado id="frecuencia" enlace={<Enlace pagina="clasificacion" limpio ancla="cuanto">Explorar estos datos</Enlace>}>
               <P>
-                La campaña en Meta fue, sobre todo, promoción de los propios candidatos y listas: el modelo la marca en {fmtPct(r.prev.advocacy.q)} de los anuncios. Como tiende a marcarla de más,
-                en los anuncios con video, donde pudimos medir su error, la estimación corregida es {fmtPct(r.prev.advocacy.corr.valor)} (entre {fmtPct(r.prev.advocacy.corr.ic[0])} y {fmtPct(r.prev.advocacy.corr.ic[1])}). Le siguen los mensajes sobre temas públicos, con {fmtPct(r.prev.issue.q)}.
+                La campaña en Meta fue, sobre todo, promoción de los propios candidatos y listas: aparece en {fmtPct(r.prev.advocacy.q)} de los anuncios. Le siguen los mensajes sobre temas públicos, con {fmtPct(r.prev.issue.q)}.
               </P>
               <P>
-                Las otras cuatro categorías quedan bastante más abajo. Imagen ({fmtPct(r.prev.image.q)}; en los videos, corregida, {fmtPct(r.prev.image.corr.valor)}), Ceremonial ({fmtPct(r.prev.ceremonial.q)})
+                Las otras cuatro categorías quedan bastante más abajo. Imagen ({fmtPct(r.prev.image.q)}), Ceremonial ({fmtPct(r.prev.ceremonial.q)})
                 y Llamado a la acción ({fmtPct(r.prev.cta.q)}) están cerca entre sí. Ataque es la menos frecuente: {fmtPct(r.prev.attack.q)}.
               </P>
               <P>
                 El formato pesa. Los anuncios sin video son {fmtPct(r.sinVideo)} del total y tienen más llamados a la acción y más mensajes ceremoniales que los videos, y menos de imagen y de temas.
                 Parte de esa diferencia puede venir de lo que lee el modelo: de un video, la transcripción de lo que se dice; de una imagen, solo el texto escrito.
               </P>
-              <FiguraPrevalencia filas={r.filas} correccion={r.corr} />
+              <FiguraPrevalencia filas={r.filas} />
             </Apartado>
 
             <Apartado id="etapas" enlace={<Enlace pagina="clasificacion" limpio ancla="comparar">Explorar estos datos</Enlace>}>
@@ -79,7 +78,7 @@ export default function PageInforme() {
               <P>
                 El balotaje tiene solo {fmtN(r.etapaN('Balotaje'))} anuncios clasificados, contra {fmtN(r.etapaN('Internas'))} de las internas. La suba del Ataque, además, depende en parte de qué anuncios entran en el corpus, así que conviene tomarla con cautela.
               </P>
-              <FiguraMezcla filas={r.filas} dim="etapa" nota="Porcentaje que marcó el modelo, sin corregir; rayas: intervalos de confianza al 95 %. Los niveles de Promoción e Imagen están sobreestimados." />
+              <FiguraMezcla filas={r.filas} dim="etapa" nota="Porcentaje que marcó el modelo; rayas: intervalos de confianza al 95 %." />
             </Apartado>
 
             <Apartado id="partidos" enlace={<Enlace pagina="clasificacion" limpio extra={{ comparar: 'partido' }} ancla="comparar">Explorar estos datos</Enlace>}>
@@ -88,7 +87,7 @@ export default function PageInforme() {
                 Los dos partidos tradicionales usan más la Imagen ({fmtPct(r.pct('partido', 'Partido Colorado').image)} y {fmtPct(r.pct('partido', 'Partido Nacional').image)}, contra {fmtPct(r.pct('partido', 'Frente Amplio').image)}),
                 y los partidos menores son los que más hablan de temas ({fmtPct(r.pct('partido', 'Otros').issue)}).
               </P>
-              <FiguraMezcla filas={r.filas} dim="partido" nota="Porcentaje que marcó el modelo, sin corregir; rayas: intervalos de confianza al 95 %." />
+              <FiguraMezcla filas={r.filas} dim="partido" nota="Porcentaje que marcó el modelo; rayas: intervalos de confianza al 95 %." />
             </Apartado>
 
             <Apartado id="territorio" enlace={<Enlace pagina="clasificacion" limpio extra={{ comparar: 'alcance' }} ancla="comparar">Explorar estos datos</Enlace>}>
@@ -96,7 +95,7 @@ export default function PageInforme() {
                 Los anuncios del interior son más ceremoniales ({fmtPct(r.pct('alcance', 'Interior').ceremonial)}, contra {fmtPct(r.pct('alcance', 'Montevideo').ceremonial)} en Montevideo) y hablan menos de temas
                 ({fmtPct(r.pct('alcance', 'Interior').issue)}, contra {fmtPct(r.pct('alcance', 'Nacional').issue)} en los de alcance nacional). También atacan menos: {fmtPct(r.pct('alcance', 'Interior').attack)}, contra {fmtPct(r.pct('alcance', 'Nacional').attack)} y {fmtPct(r.pct('alcance', 'Montevideo').attack)}.
               </P>
-              <FiguraMezcla filas={r.filas} dim="alcance" nota="Porcentaje que marcó el modelo, sin corregir; rayas: intervalos de confianza al 95 %." />
+              <FiguraMezcla filas={r.filas} dim="alcance" nota="Porcentaje que marcó el modelo; rayas: intervalos de confianza al 95 %." />
             </Apartado>
 
             <Apartado id="combinaciones" enlace={<Enlace pagina="clasificacion" limpio ancla="juntos">Explorar estos datos</Enlace>}>
@@ -132,7 +131,7 @@ export default function PageInforme() {
               <ul className="list-disc pl-5 max-w-[42rem] space-y-2 leading-relaxed">
                 <li>No se puede decir qué mensaje fue más eficaz: no medimos votos ni opiniones.</li>
                 <li>No se puede separar la interacción orgánica de la paga.</li>
-                <li>No se puede leer el nivel exacto de Promoción ni de Imagen: los intervalos corregidos son anchos y la corrección solo vale para los videos.</li>
+                <li>Los porcentajes son los que marcó el modelo, que se equivoca: marca de más Promoción e Imagen.</li>
                 <li>El error del modelo se midió casi solo con videos: en imágenes y carruseles, que son {fmtPct(r.sinVideo)} de los anuncios, no sabemos cuánto se equivoca.</li>
                 <li>No se puede generalizar a toda la campaña: estos son anuncios pagos en Meta, no actos, medios ni otras redes.</li>
                 <li>La captura de publicaciones sigue en curso; las cifras de vínculo son del {fmtFecha(r.pubs.vinculoCalculado)}.</li>

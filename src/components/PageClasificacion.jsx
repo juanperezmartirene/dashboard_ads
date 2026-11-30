@@ -3,9 +3,9 @@
 import { useMemo, useState } from 'react'
 import { CATEGORIAS, CAT_POR_KEY, ALCANCES, ESTILO, ETAPAS, FORMATOS, FORMATO_LABEL, PARTIDOS } from '@/data/categorias'
 import { aplicarFiltros, FILTROS_VACIOS } from '@/data/filters'
-import { cargarClasificacion, cargarCorreccion, cargarEjemplos, useDatos } from '@/data/proyecto'
+import { cargarClasificacion, cargarEjemplos, useDatos } from '@/data/proyecto'
 import { contarMensajes } from '@/data/agregados'
-import { fmtFecha, fmtN, fmtPct, fmtUsd, prevalenciaCorregida, wilson } from '@/data/estadistica'
+import { fmtFecha, fmtN, fmtPct, fmtUsd, wilson } from '@/data/estadistica'
 import { useFiltros, useParam } from '@/hooks/useUrlState'
 import { BarraFiltros, Cargando, EncabezadoPagina, Enlace, ErrorDatos, Opciones, Seccion, SinResultados } from './layout'
 import { Figura, Glifo, GraficoFilas, GraficoLineas, Leyenda, ticksPct } from './graficos'
@@ -13,46 +13,31 @@ import { BotonFicha } from './Ficha'
 
 export const FUENTE_CLASIF = 'Biblioteca de Anuncios de Meta; clasificación automática propia (modelo final, noviembre de 2026)'
 const CON = ['etapa', 'alcance', 'formato']
-const CORREGIDAS = ['advocacy', 'image']
 const MIN_MES = 30
 export const DIMENSIONES = {
   etapa: { label: 'Etapa', valores: ETAPAS }, partido: { label: 'Partido', valores: PARTIDOS },
   alcance: { label: 'Alcance', valores: ALCANCES }, formato: { label: 'Formato', valores: FORMATOS, nombre: FORMATO_LABEL },
 }
 const nom = (dim, v) => DIMENSIONES[dim].nombre?.[v] ?? v
-export const cargarTodo = () => Promise.all([cargarClasificacion(), cargarCorreccion(), cargarEjemplos()])
+export const cargarTodo = () => Promise.all([cargarClasificacion(), cargarEjemplos()])
 const p2 = (x) => +(x * 100).toFixed(2)
 
-// La corrección por el error del modelo usa las tasas medidas en la prueba, que es casi toda de videos (193 de 209). En las
-// piezas sin video el error es otro (aplicadas a todo el corpus, darían Imagen = 0 %), así que se corrige solo sobre los
-// videos de lo que se está mirando, y solo si hay al menos MIN_VIDEOS.
-const MIN_VIDEOS = 100
-export function prevalencia(filas, correccion) {
+export function prevalencia(filas) {
   const { n, k } = contarMensajes(filas)
-  const videos = filas.filter(f => f.formato === 'video')
-  const kv = videos.length >= MIN_VIDEOS ? contarMensajes(videos).k : null
-  return CATEGORIAS.map((c, i) => {
-    const q = k[i] / n
-    const qv = kv ? kv[i] / videos.length : null
-    const corr = kv && CORREGIDAS.includes(c.key) ? { ...prevalenciaCorregida(qv, correccion.categorias[c.key]), qv, nv: videos.length } : null
-    return { c, k: k[i], n, q, ic: wilson(k[i], n), corr, mejor: q }
-  })
+  return CATEGORIAS.map((c, i) => ({ c, k: k[i], n, q: k[i] / n, ic: wilson(k[i], n) }))
 }
 
-export function FiguraPrevalencia({ filas, correccion, sel, onSel }) {
-  const p = useMemo(() => prevalencia(filas, correccion).sort((a, b) => b.mejor - a.mejor), [filas, correccion])
+export function FiguraPrevalencia({ filas, sel, onSel }) {
+  const p = useMemo(() => prevalencia(filas).sort((a, b) => b.q - a.q), [filas])
   return (
     <Figura titulo="Porcentaje de anuncios con cada tipo de mensaje" fuente={FUENTE_CLASIF} n={filas.length}
-      nota="Un anuncio puede tener varios tipos, por eso no suman 100. Las rayas son intervalos de confianza al 95 %. La forma llena es lo que marcó el modelo en todos los anuncios. En Promoción e Imagen, que el modelo marca de más, la hueca es la estimación corregida por su error, solo en los anuncios con video: el error se midió casi solo con videos y en las otras piezas es distinto."
-      datos={{ nombre: 'tipos_de_mensaje', columnas: ['Tipo de mensaje', 'Anuncios que marcó el modelo', '% que marcó el modelo', 'IC 95 % inf.', 'IC 95 % sup.', 'Anuncios con video', '% que marcó el modelo en los videos', '% corregido en los videos', 'Corregido inf.', 'Corregido sup.'], filas: () => p.map(x => [x.c.label, x.k, p2(x.q), p2(x.ic[0]), p2(x.ic[1]), ...(x.corr ? [x.corr.nv, p2(x.corr.qv), p2(x.corr.valor), p2(x.corr.ic[0]), p2(x.corr.ic[1])] : ['', '', '', '', ''])]) }}>
-      <Leyenda items={[{ label: 'Lo que marcó el modelo, todos los anuncios', color: '#374151' }, { label: 'Corregida, solo anuncios con video (Promoción e Imagen)', color: '#374151', hueco: true }]} />
+      nota="Un anuncio puede tener varios tipos, por eso no suman 100. Las rayas son intervalos de confianza al 95 %."
+      datos={{ nombre: 'tipos_de_mensaje', columnas: ['Tipo de mensaje', 'Anuncios', '%', 'IC 95 % inf.', 'IC 95 % sup.'], filas: () => p.map(x => [x.c.label, x.k, p2(x.q), p2(x.ic[0]), p2(x.ic[1])]) }}>
       <GraficoFilas etiqueta="Porcentaje por tipo de mensaje" eje="% de los anuncios" seleccionada={sel} onSeleccionar={onSel}
-        filas={p.map(({ c, k, n, q, ic, corr, mejor }) => ({
-          key: c.key, label: c.label, glifo: c.glifo, color: c.color, valor: fmtPct(mejor, 1), aria: `${c.label}: ${fmtPct(mejor, 1)}`,
-          marcas: corr ? [{ key: 'm', valor: q, ic, forma: c.glifo, color: c.color }, { key: 'c', valor: corr.valor, ic: corr.ic, forma: c.glifo, color: c.color, hueco: true }] : [{ key: 'm', valor: q, ic, forma: c.glifo, color: c.color }],
-          detalle: corr
-            ? <p><strong>{c.label}</strong>: el modelo la marcó en {fmtN(k)} de {fmtN(n)} anuncios ({fmtPct(q, 1)}). En los {fmtN(corr.nv)} anuncios con video la marcó en {fmtPct(corr.qv, 1)}; corregida por su error, {fmtPct(corr.valor, 1)} (entre {fmtPct(corr.ic[0])} y {fmtPct(corr.ic[1])}).</p>
-            : <p><strong>{c.label}</strong>: {fmtN(k)} de {fmtN(n)} anuncios, {fmtPct(q, 1)} (entre {fmtPct(ic[0], 1)} y {fmtPct(ic[1], 1)}).</p>,
+        filas={p.map(({ c, k, n, q, ic }) => ({
+          key: c.key, label: c.label, glifo: c.glifo, color: c.color, valor: fmtPct(q, 1), aria: `${c.label}: ${fmtPct(q, 1)}`,
+          marcas: [{ key: 'm', valor: q, ic, forma: c.glifo, color: c.color }],
+          detalle: <p><strong>{c.label}</strong>: {fmtN(k)} de {fmtN(n)} anuncios, {fmtPct(q, 1)} (entre {fmtPct(ic[0], 1)} y {fmtPct(ic[1], 1)}).</p>,
         }))} />
     </Figura>
   )
@@ -66,7 +51,7 @@ export function FiguraMezcla({ filas, dim, control, sel, onSel, nota }) {
   const orden = CATEGORIAS.map((c, i) => ({ c, i })).sort((a, b) => total(b.i) - total(a.i))
   return (
     <Figura titulo={`Tipos de mensaje por ${D.label.toLowerCase()}`} fuente={FUENTE_CLASIF} n={grupos.reduce((s, g) => s + g.n, 0)} control={control}
-      nota={nota || `Porcentaje que marcó el modelo, sin corregir; rayas: intervalos de confianza al 95 %. En este gráfico no se aplica el filtro de ${D.label.toLowerCase()}.`}
+      nota={nota || `Porcentaje que marcó el modelo; rayas: intervalos de confianza al 95 %. En este gráfico no se aplica el filtro de ${D.label.toLowerCase()}.`}
       datos={{ nombre: `tipos_de_mensaje_por_${dim}`, columnas: [D.label, 'Tipo de mensaje', 'Anuncios con el tipo', 'Anuncios del grupo', '%', 'IC 95 % inf.', 'IC 95 % sup.', 'Puesto en el grupo'], filas: () => grupos.flatMap(g => CATEGORIAS.map((c, i) => { const [a, b] = wilson(g.k[i], g.n); return [nom(dim, g.v), c.label, g.k[i], g.n, p2(g.k[i] / g.n), p2(a), p2(b), 1 + g.k.filter(x => x > g.k[i]).length] })) }}>
       <Leyenda items={grupos.map(g => ({ label: `${nom(dim, g.v)} (${fmtN(g.n)})`, forma: ESTILO[dim][g.v][0], color: ESTILO[dim][g.v][1] }))} />
       <GraficoFilas etiqueta={`Tipos de mensaje por ${D.label.toLowerCase()}`} max={max} ticks={ticksPct(max)} eje="% de los anuncios de cada grupo" seleccionada={sel} onSeleccionar={onSel}
@@ -171,7 +156,7 @@ export function FiguraGasto({ filas, sel, onSel }) {
     return { c, g, pg: g / total, pa: con.length / filas.length, n: con.length }
   }).sort((a, b) => b.pg - a.pg)
   return (
-    <Figura titulo="Porcentaje del gasto que va a anuncios con cada tipo de mensaje" fuente={FUENTE_CLASIF} n={filas.length} nota="Gasto estimado: punto medio del rango que informa Meta, en dólares. Un anuncio con varios tipos cuenta en cada uno, por eso no suman 100. Usa los tipos que marcó el modelo, sin corregir."
+    <Figura titulo="Porcentaje del gasto que va a anuncios con cada tipo de mensaje" fuente={FUENTE_CLASIF} n={filas.length} nota="Gasto estimado: punto medio del rango que informa Meta, en dólares. Un anuncio con varios tipos cuenta en cada uno, por eso no suman 100. Usa los tipos que marcó el modelo."
       datos={{ nombre: 'gasto_por_tipo_de_mensaje', columnas: ['Tipo de mensaje', 'Gasto (US$)', '% del gasto', 'Anuncios', '% de los anuncios'], filas: () => d.map(x => [x.c.label, Math.round(x.g), p2(x.pg), x.n, p2(x.pa)]) }}>
       <Leyenda items={[{ label: '% del gasto', color: '#374151' }, { label: '% de los anuncios', color: '#6B7280', hueco: true }]} />
       <GraficoFilas etiqueta="Gasto por tipo de mensaje" eje="% del total" seleccionada={sel} onSeleccionar={onSel}
@@ -200,7 +185,7 @@ export default function PageClasificacion() {
           <Seccion id="tipos" titulo="Los seis tipos de mensaje">
             <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10">
               {CATEGORIAS.map(c => {
-                const e = datos[2][c.key]
+                const e = datos[1][c.key]
                 return (
                   <div key={c.key} className={`border-t py-3 ${sel === c.key ? 'border-t-2 border-ucu bg-tenue' : 'border-linea'}`}>
                     <dt><button type="button" aria-pressed={sel === c.key} onClick={() => onSel(sel === c.key ? '' : c.key)} className="flex items-center gap-2 font-semibold text-ucu min-h-[1.75rem] hover:underline"><Glifo forma={c.glifo} color={c.color} size={13} />{c.label}</button></dt>
@@ -215,7 +200,7 @@ export default function PageClasificacion() {
           </Seccion>
           {!base.length ? <SinResultados onLimpiar={() => set(FILTROS_VACIOS)} /> : (
             <>
-              <Seccion id="cuanto" titulo="Cuánto aparece cada uno"><FiguraPrevalencia filas={base} correccion={datos[1]} sel={sel} onSel={onSel} /></Seccion>
+              <Seccion id="cuanto" titulo="Cuánto aparece cada uno"><FiguraPrevalencia filas={base} sel={sel} onSel={onSel} /></Seccion>
               <Seccion id="comparar" titulo="Por etapa, partido, alcance y formato">
                 <FiguraMezcla filas={sinDim} dim={dim} sel={sel} onSel={onSel} control={<Opciones etiqueta="Comparar por" valor={dim} onChange={setDim} opciones={Object.entries(DIMENSIONES).map(([value, d]) => ({ value, label: d.label }))} />} />
               </Seccion>

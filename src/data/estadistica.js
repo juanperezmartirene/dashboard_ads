@@ -20,13 +20,6 @@ export function mediana(valores) {
   return { mediana: cuantil(v, 0.5), q1: cuantil(v, 0.25), q3: cuantil(v, 0.75), n: v.length }
 }
 
-// Prevalencia corregida por el error del clasificador (Rogan y Gladen, 1978): p = (q + E − 1) / (S + E − 1).
-// S y E se midieron en test; el intervalo sale de las réplicas bootstrap del test.
-const rg = (q, s, e) => { const den = s + e - 1; return den > 0 ? Math.min(1, Math.max(0, (q + e - 1) / den)) : NaN }
-export function prevalenciaCorregida(q, cat) {
-  const boot = cat.S.map((s, i) => (s == null || cat.E[i] == null ? NaN : rg(q, s, cat.E[i]))).filter(Number.isFinite).sort((a, b) => a - b)
-  return { valor: rg(q, cat.sensibilidad, cat.especificidad), ic: [cuantil(boot, 0.025), cuantil(boot, 0.975)] }
-}
 
 const es = (v, o) => Number(v).toLocaleString('es-UY', o)
 export const fmtN = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : es(n))

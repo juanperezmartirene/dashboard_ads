@@ -71,7 +71,7 @@ export default function PageComparacion() {
           </Figura>
         </Seccion>
         <Seccion id="mensajes" titulo="Qué dicen">
-          <Figura titulo="Porcentaje de anuncios con cada tipo de mensaje" fuente={FUENTE_CLASIF} n={ka.n + kb.n} unidad="anuncios clasificados (A + B)" nota={`${nota} Porcentaje que marcó el modelo, sin corregir; rayas: intervalos de confianza al 95 %. Solo anuncios clasificados (A: ${fmtN(ka.n)}; B: ${fmtN(kb.n)}).`} datos={csv('comparacion_mensajes', mensajes)}>
+          <Figura titulo="Porcentaje de anuncios con cada tipo de mensaje" fuente={FUENTE_CLASIF} n={ka.n + kb.n} unidad="anuncios clasificados (A + B)" nota={`${nota} Porcentaje que marcó el modelo; rayas: intervalos de confianza al 95 %. Solo anuncios clasificados (A: ${fmtN(ka.n)}; B: ${fmtN(kb.n)}).`} datos={csv('comparacion_mensajes', mensajes)}>
             <Leyenda items={leyenda} /><Pares datos={mensajes} etiqueta="Tipos de mensaje en A y B" eje="% de los anuncios" />
           </Figura>
         </Seccion>

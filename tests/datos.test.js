@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { wilson, mediana, prevalenciaCorregida } from '../src/data/estadistica.js'
+import { wilson, mediana } from '../src/data/estadistica.js'
 import { aplicarFiltros, FILTROS_VACIOS } from '../src/data/filters.js'
 import { contarMensajes, porSemana, totales, cuentasPrincipales } from '../src/data/agregados.js'
 import { alcanceDe, CATEGORIAS, tieneCategoria } from '../src/data/categorias.js'
@@ -19,12 +19,6 @@ test('intervalo de Wilson (valores de referencia)', () => {
   assert.ok(wilson(0, 10)[0] === 0 && Number.isNaN(wilson(0, 0)[0]))
 })
 test('mediana y cuartiles', () => assert.deepEqual(mediana([4, 1, 3, 2, 5]), { mediana: 3, q1: 2, q3: 4, n: 5 }))
-test('prevalencia corregida reproduce el informe del modelo final (n = 10.644)', () => {
-  const c = leer('correccion').categorias
-  const a = prevalenciaCorregida(0.868, c.advocacy), i = prevalenciaCorregida(0.407, c.image)
-  cerca(a.valor, 0.711, 0.004); cerca(a.ic[0], 0.570, 0.006); cerca(a.ic[1], 0.791, 0.006)
-  cerca(i.valor, 0.209, 0.004); cerca(i.ic[0], 0.084, 0.006); cerca(i.ic[1], 0.316, 0.006)
-})
 test('filtros', () => {
   const f = [{ partido: 'Otros', etapa: 'Internas', alcance: 'Interior', depto: 'Salto', formato: 'video', mask: 16 }, { partido: 'Frente Amplio', etapa: 'Balotaje', alcance: 'Nacional', depto: 'Nacional', formato: 'texto', mask: -1 }]
   assert.equal(aplicarFiltros(f, FILTROS_VACIOS).length, 2)

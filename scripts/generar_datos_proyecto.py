@@ -15,7 +15,6 @@ Qué escribe (todo en Pagina/public/data/proyecto/):
   busqueda.json            texto normalizado de cada anuncio; se baja solo si alguien busca dentro del texto.
   demografia.json          edad y género de cada anuncio; se baja al llegar a esa sección.
   clasificacion.json       corpus analítico de la tesis v18 (N = 11.871) en columnas, sin ids ni textos.
-  correccion.json          sensibilidad y especificidad en `test` (n = 209) y 2.000 réplicas bootstrap (Rogan y Gladen, 1978).
   ejemplos.json            un anuncio real y corto por categoría (lista fija abajo).
   publicaciones.json       publicaciones vinculadas, vínculo alto («seguro») o medio («probable»), dentro del período y con
                            fecha. Contadores. NUNCA comentarios ni datos de quien comenta.
@@ -143,31 +142,6 @@ def clasificacion(c: pd.DataFrame) -> dict:
         "gasto": [round(float(g), 2) for g in c["spend_usd"].fillna(0)],
     }
 
-
-def correccion() -> dict:
-    t = pd.read_csv(TEST, dtype={"id": str})
-    rng = np.random.default_rng(SEMILLA)
-    idx = [rng.integers(0, len(t), len(t)) for _ in range(B)]   # mismo remuestreo que prevalencia_corpus_corregida.py
-    sal = {"descripcion": "Sensibilidad y especificidad del modelo final en test (n = 209, evaluado una sola vez) y "
-                          f"{B:,} réplicas bootstrap del test (semilla {SEMILLA}). Prevalencia corregida: "
-                          "(q + E - 1) / (S + E - 1), Rogan y Gladen (1978).".replace(",", "."),
-           "n_test": int(len(t)), "categorias": {}}
-    for col, k in CATS:
-        y, p = t[f"true_{col}"].to_numpy(), t[f"pred_{col}"].to_numpy()
-
-        def se(yy, pp):
-            s = pp[yy == 1].mean() if (yy == 1).any() else np.nan
-            e = 1 - pp[yy == 0].mean() if (yy == 0).any() else np.nan
-            return s, e
-        s, e = se(y, p)
-        boot = np.array([se(y[i], p[i]) for i in idx])
-        sal["categorias"][k] = {
-            "sensibilidad": round(float(s), 4), "especificidad": round(float(e), 4),
-            "soporte_test": int(y.sum()),
-            "S": [None if np.isnan(v) else round(float(v), 4) for v in boot[:, 0]],
-            "E": [None if np.isnan(v) else round(float(v), 4) for v in boot[:, 1]],
-        }
-    return sal
 
 
 def _cuerpo(texto: str) -> str:
@@ -503,7 +477,6 @@ def main() -> None:
     print("Escribiendo:")
     cl = clasificacion(c)
     _escribir(SALIDA_P / "clasificacion.json", cl)
-    _escribir(SALIDA_P / "correccion.json", correccion())
     _escribir(SALIDA_P / "ejemplos.json", ejemplos(c), indent=1)
     pub, textos, por_anuncio, nivel = publicaciones(c)
     _escribir(SALIDA_P / "publicaciones.json", pub)

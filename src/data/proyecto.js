@@ -21,7 +21,6 @@ const bajar = (nombre) => unaVez(nombre, async () => {
 })
 
 export const cargarMeta = () => bajar('meta')
-export const cargarCorreccion = () => bajar('correccion')
 export const cargarEjemplos = () => bajar('ejemplos')
 export const cargarTextosPublicaciones = () => bajar('publicaciones_textos')
 export const cargarDemografia = () => bajar('demografia')
