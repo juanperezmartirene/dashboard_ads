@@ -16,8 +16,7 @@ Nota para agentes: `push` puede requerir permisos o red. Si no se puede ejecutar
 
 Sitio de divulgacion sobre los **21.468 anuncios politicos uruguayos** publicados en Meta en el ciclo electoral 2023-2024
 (13.310 de la descarga de 2024 + 8.158 de la descarga completa de 2026; la de 2024 uso search_terms="NULL" y casi solo trajo
-videos). **Clasificacion** muestra el corpus analitico de la tesis v24 (**N = 20.029**, ensamble mmBERT, nov. 2026). La
-correccion de Promocion e Imagen se calcula solo sobre los anuncios con video (la prueba del modelo es 193 videos de 209); el sitio dice que
+videos). **Clasificacion** muestra el corpus analitico de la tesis v24 (**N = 20.029**, ensamble mmBERT, nov. 2026). Desde el 30-nov (tesis v26) el sitio muestra solo las prevalencias que marco el modelo, sin correccion (decision de Juan); el sitio dice que
 clasificacion muestra y no compara con cifras del paper. Las secciones de exploracion **no interpretan**: la lectura vive en
 **Informe** (pedido de Juan, 2026-11-24). Deploy: `https://dashboardads.vercel.app/`
 
