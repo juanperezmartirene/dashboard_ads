@@ -11,7 +11,7 @@ Autenticación:
       En Linux/macOS:
           export META_ADLIBRARY_TOKEN="TU_TOKEN_AQUI"
 
-Token: EAATCczYHkZBEBREbTGVzlTZCqQfgtor3ddRHZAmLvKZCUMB2Ci9vV21ZBn1QnVcQpdgUDYY9U9ZCCKFHsWv5xQC4N5qjFBXHQ9ndLm6CimgjGHgH8FgpuPZAiuUZCMZAxzGb9V3w7jZBbt8MoA1Kmk9CZBnH3zLnZAzwplDmsBUQOnW8g1fg7GX21H27eonSvg6GrnS1tTOZBh7j4aSchUwZDZD
+Token: <token retirado el 2026-11-24>
 
 Salida (por defecto):
     - Carpeta ./data/raw/<etiqueta_eleccion>/ con:

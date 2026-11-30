@@ -1,105 +1,34 @@
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+/* Asap (licencia OFL, public/fonts/OFL.txt), alojada en el sitio y precargada en index.html para que no mueva el texto al llegar. */
+@font-face {
+  font-family: "Asap Variable";
+  src: url("/fonts/asap-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: optional;
+}
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-html {
-  font-size: 106.25%; /* ~17px base — sube levemente todos los textos */
-}
-
-body {
-  background-color: #F9FAFB;
-  color: #4a494f;
-  -webkit-font-smoothing: antialiased;
-  -webkit-text-size-adjust: none;
-}
-
-/* UCU color overrides */
-.text-gray-900 { color: #173363 !important; }
-.text-gray-800 { color: #1e3d72 !important; }
-
-/* D3 chart axis text */
-.domain { display: none; }
-
 @layer base {
-  .theme {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-  }
-  :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
-  }
-  .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-  }
-  html {
-    @apply font-sans;
-  }
+  html { font-size: 106.25%; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white text-tinta font-sans antialiased; }
+  h1, h2, h3 { @apply text-ucu font-semibold; text-wrap: balance; }
+  a { @apply text-acento underline underline-offset-2; }
+  a:hover { @apply text-ucu; }
+  :focus-visible { outline: 2px solid #0074A6; outline-offset: 2px; }
+  table { font-variant-numeric: tabular-nums; }
+  dialog::backdrop { background: rgb(23 51 99 / 0.55); }
+}
+
+@layer components {
+  .campo { @apply text-sm border border-linea rounded bg-white text-tinta px-2 py-1.5 min-h-[2.25rem]; }
+  .boton { @apply inline-flex items-center gap-1.5 text-sm border border-linea rounded bg-white text-tinta px-3 py-1.5 min-h-[2.25rem] hover:border-ucu; }
+  .boton:disabled { @apply text-gray-500 bg-tenue cursor-not-allowed; }
+  .enlace { @apply text-acento underline underline-offset-2 hover:text-ucu; }
+  button.enlace { min-height: 1.6rem; }
+  .contenedor { @apply mx-auto w-full max-w-6xl px-4 md:px-8; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }

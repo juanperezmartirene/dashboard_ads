@@ -1,58 +1,24 @@
 /**
- * Centralized filtering logic for dashboard
- * Single source of truth for all filter computations
- * Used by: App.jsx (Home page), useFilteredData.js (Comparación page)
+ * Filtros de todo el sitio (única implementación).
+ * Las filas (anuncios del registro, anuncios clasificados y publicaciones) usan los mismos nombres de campo:
+ *   partido, etapa, alcance, depto, formato, mask.
  */
+import { tieneCategoria } from './categorias.js'
 
-/**
- * Compute filtered base rows based on party, etapa, territorio, and departamento filters
- * This is the core filtering logic shared across all pages
- */
-export function computeFilteredBase(tableData, {
-  selectedParties = [],
-  selectedEtapa = 'Todas',
-  selectedTerritorio = [],
-  selectedDepartamento = 'Todos',
-} = {}) {
-  let rows = tableData
+export const FILTROS_VACIOS = { partido: [], etapa: '', alcance: '', depto: '', formato: '', cat: '' }
 
-  // Filter by political parties
-  if (selectedParties.length > 0) {
-    rows = rows.filter(r => selectedParties.includes(r.part_org_normalized))
-  }
-
-  // Filter by electoral stage
-  if (selectedEtapa !== 'Todas') {
-    rows = rows.filter(r => r.etapa === selectedEtapa)
-  }
-
-  // Filter by territory (Nacional/Montevideo/Interior)
-  if (selectedTerritorio.length > 0) {
-    rows = rows.filter(r => {
-      const d = r.departamento_nacional
-      if (selectedTerritorio.includes('Nacional') && (!d || d === 'Nacional')) return true
-      if (selectedTerritorio.includes('Montevideo') && d === 'Montevideo') return true
-      if (selectedTerritorio.includes('Interior') && d && d !== 'Nacional' && d !== 'Montevideo') return true
-      return false
-    })
-  }
-
-  // Filter by specific department
-  if (selectedDepartamento !== 'Todos') {
-    rows = rows.filter(r => r.departamento_nacional === selectedDepartamento)
-  }
-
-  return rows
+export function aplicarFiltros(filas, f, { ignorar = [] } = {}) {
+  const usa = (k) => !ignorar.includes(k) && (Array.isArray(f[k]) ? f[k].length > 0 : !!f[k])
+  const usaPartido = usa('partido'), usaEtapa = usa('etapa'), usaAlcance = usa('alcance')
+  const usaDepto = usa('depto'), usaFormato = usa('formato'), usaCat = usa('cat')
+  return filas.filter(r =>
+    (!usaPartido || f.partido.includes(r.partido)) &&
+    (!usaEtapa || r.etapa === f.etapa) &&
+    (!usaAlcance || r.alcance === f.alcance) &&
+    (!usaDepto || r.depto === f.depto) &&
+    (!usaFormato || r.formato === f.formato) &&
+    (!usaCat || tieneCategoria(r, f.cat)))
 }
 
-/**
- * Handle etapa (electoral stage) change with side effects
- * When changing to/from 'Internas', precandidato should reset
- */
-export function handleEtapaChange(newEtapa, setSelectedEtapa, setSelectedPrecandidato) {
-  setSelectedEtapa(newEtapa)
-  // Only Internas stage supports precandidato filtering
-  if (newEtapa !== 'Internas') {
-    setSelectedPrecandidato('Todos')
-  }
-}
+export const hayFiltros = (f, claves = Object.keys(FILTROS_VACIOS)) =>
+  claves.some(k => (Array.isArray(f[k]) ? f[k].length > 0 : !!f[k]))

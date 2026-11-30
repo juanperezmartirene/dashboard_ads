@@ -1,0 +1,67 @@
+{
+ "advocacy": {
+  "id": "938812968037502",
+  "texto": "📢 ¡Volvé al color de tu ❤! El 30 de junio votá la 10 con Walter Verri. Seguridad para Gobernar. #VamosPaysandú",
+  "cuenta": "Walter Verri",
+  "partido": "Partido Colorado",
+  "etapa": "Internas",
+  "categorias": [
+   "advocacy"
+  ]
+ },
+ "issue": {
+  "id": "738122788427099",
+  "texto": "Sigamos trabajando entre todos por más fuentes laborales para Treinta y Tres. Inauguración de la empresa Olimar Forest Products.",
+  "cuenta": "Matias Silvera Ortiz",
+  "partido": "Partido Nacional",
+  "etapa": "Internas",
+  "categorias": [
+   "advocacy",
+   "issue"
+  ]
+ },
+ "image": {
+  "id": "537282245312297",
+  "texto": "Un candidato responsable, transparente y con garantías en el que todavía podés confiar.",
+  "cuenta": "Pablo Mieres",
+  "partido": "Otros",
+  "etapa": "Nacionales",
+  "categorias": [
+   "advocacy",
+   "image"
+  ]
+ },
+ "cta": {
+  "id": "333786689378895",
+  "texto": "Presentación del Programa de Gobierno. Sumate a la transmisión online el jueves 2 de mayo 18.30 hs.",
+  "cuenta": "Alvaro Delgado",
+  "partido": "Partido Nacional",
+  "etapa": "Internas",
+  "categorias": [
+   "cta",
+   "ceremonial"
+  ]
+ },
+ "attack": {
+  "id": "7942223495860788",
+  "texto": "Prometieron 136 liceos, hicieron 4. ¡Tenemos que volver!",
+  "cuenta": "Enzo Malán Diputado",
+  "partido": "Frente Amplio",
+  "etapa": "Nacionales",
+  "categorias": [
+   "advocacy",
+   "issue",
+   "attack"
+  ]
+ },
+ "ceremonial": {
+  "id": "353935424226735",
+  "texto": "Puerta a puerta del #EnFA junto a Gonzalo Alegre en Villa Olmos - CANELONES. Gracias a todos los que nos recibieron de mano tendida.",
+  "cuenta": "Andrés Lima",
+  "partido": "Frente Amplio",
+  "etapa": "Internas",
+  "categorias": [
+   "ceremonial"
+  ]
+ }
+}

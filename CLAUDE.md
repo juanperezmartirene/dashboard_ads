@@ -14,203 +14,71 @@ Nota para agentes: `push` puede requerir permisos o red. Si no se puede ejecutar
 
 ## Que es este proyecto
 
-Dashboard academico para visualizar y analizar **12.096 anuncios politicos uruguayos** publicados en Meta durante el ciclo electoral 2023-2024.
+Sitio de divulgacion sobre los **21.468 anuncios politicos uruguayos** publicados en Meta en el ciclo electoral 2023-2024
+(13.310 de la descarga de 2024 + 8.158 de la descarga completa de 2026; la de 2024 uso search_terms="NULL" y casi solo trajo
+videos). **Clasificacion** muestra el corpus analitico de la tesis v24 (**N = 20.029**, ensamble mmBERT, nov. 2026). La
+correccion de Promocion e Imagen se calcula solo sobre los anuncios con video (la prueba del modelo es 193 videos de 209); el sitio dice que
+clasificacion muestra y no compara con cifras del paper. Las secciones de exploracion **no interpretan**: la lectura vive en
+**Informe** (pedido de Juan, 2026-11-24). Deploy: `https://dashboardads.vercel.app/`
 
-- Audiencia: divulgacion
-- Proposito: comunicar hallazgos del paper y permitir exploracion interactiva
-- Deploy: `https://dashboardads.vercel.app/`
+**Antes de desplegar, leer `docs/auditoria-predeployment-2026-11-24.md`.** Hay tokens de Meta en el historial del repo, que es
+publico: revocarlos primero.
 
----
+## Stack
 
-## Stack real
+React 18 + Vite 8, JavaScript, Tailwind 3, `lucide-react` (solo iconos de acciones). Sin librerias de graficos, de
+componentes ni de animacion. Dependencias de produccion: react, react-dom, lucide-react.
 
-- React 18 + Vite 8
-- JSX puro, sin TypeScript
-- Tailwind CSS 3
-- componentes UI basados en `@base-ui/react`
-- Recharts para Home y Comparacion
-- D3 solo en `src/components/PageTipos.jsx`
-- `motion` para animaciones
+## Comandos
 
----
+- `npm.cmd run dev` · `npm.cmd run build` · `npm.cmd test` (11 pruebas; `verify-data` es un alias)
+- `npm.cmd run datos`: regenera todo `public/data/proyecto/` desde el proyecto (`scripts/generar_datos_proyecto.py`, usa
+  `..\.venv`; si esta roto, el Python de Anaconda, que tiene pandas). Correrlo al cambiar la clasificacion o despues de `pipeline/apps/captura_facebook/vincular_posts_anuncios.py`.
+  Abre la base de la captura en solo lectura. Nunca editar los JSON a mano.
 
-## Comandos de trabajo
+Verificacion minima: `npm.cmd test`, `npm.cmd run build` y mirar la pantalla afectada **en el build** (no solo en dev).
 
-En este repo, en Windows conviene usar `npm.cmd` en vez de `npm` porque PowerShell puede bloquear `npm.ps1`.
+## Donde esta cada cosa
 
-- desarrollo: `npm.cmd run dev`
-- build: `npm.cmd run build`
-- preview: `npm.cmd run preview`
-- verificar datos: `npm.cmd run verify-data`
-- convertir CSV a JSON: `npm.cmd run convert-data`
+| Que | Donde |
+|---|---|
+| colores, formas y nombres (tipos de mensaje, partidos, etapas) | `src/data/categorias.js` |
+| filtros | `src/data/filters.js` |
+| pagina, filtros y ficha en la URL | `src/hooks/useUrlState.js` |
+| carga de datos | `src/data/proyecto.js` |
+| agregados / estadistica y formatos / enlaces pegados | `src/data/agregados.js`, `estadistica.js`, `enlaces.js` |
+| graficos | `src/components/graficos.jsx` (`Figura`, `GraficoFilas`, `GraficoLineas`, `Piramide`, `Mapa`) |
+| encabezado, secciones, barra de filtros, controles, estados | `src/components/layout.jsx` |
+| anuncio y publicacion lado a lado (`?ver=a:<id>` o `?ver=p:<red>:<id>`) | `src/components/Ficha.jsx` |
+| tabla de anuncios | `src/components/Registro.jsx` |
+| paginas | `src/components/Page*.jsx` |
+| cabeceras de seguridad | `vercel.json` |
+| que datos llegan al build | `DATOS_PUBLICOS` en `vite.config.js` (lista blanca) |
 
-Verificacion minima despues de cambios funcionales:
+## Datos
 
-1. `npm.cmd run build`
-2. si se toco procesamiento o archivos de datos, `npm.cmd run verify-data`
-3. si se toco UI, revisar manualmente la pantalla afectada
-
----
-
-## Donde tocar segun el cambio
-
-- filtros compartidos: `src/data/filters.js`
-- estado derivado y filtros de comparacion: `src/hooks/useFilteredData.js`
-- carga y agregacion de datos: `src/data/processRealData.js`
-- home y navegacion SPA: `src/App.jsx`
-- filtros globales del home: `src/components/FilterPanel.jsx`
-- tabla de anuncios y modal detalle: `src/components/DataTable.jsx`
-- pagina de comparacion: `src/components/PageComparacion.jsx`, `src/components/ComparisonPanel.jsx`
-- clasificacion ROUBERTa: `src/components/PageTipos.jsx`
-- colores y tokens: `src/lib/colors.js`
-- charts del home: `src/components/HomeCharts/`
-
----
-
-## Arquitectura que hay que respetar
-
-### Navegacion
-
-La app es una SPA sin router. La pagina activa vive en `page` dentro de `src/App.jsx`.
-
-### Filtros
-
-La logica base de filtrado esta centralizada en `src/data/filters.js`.
-
-- no duplicar filtros en varios componentes
-- si aparece un nuevo filtro compartido, agregarlo ahi primero
-- `useFilteredData.js` es la referencia para Home y Comparacion
-
-### Datos
-
-Fuentes principales:
-
-- `public/data/realData.json`
-- `public/data/clasificacion.json`
-- `public/data/adDetails.json`
-- `public/data/departamentos.geojson`
-
-Transformaciones principales en `src/data/processRealData.js`:
-
-- `processData()`
-- `mergeClasificacion()`
-- `computeFilteredStats()`
-- `computeTimeSeries()`
-- `computeDeptDistribution()`
-- funciones `computeTipos*` para `PageTipos`
-
-### Tabla de anuncios
-
-`src/components/DataTable.jsx` maneja:
-
-- filtros locales de tabla
-- ordenamiento
-- paginacion
-- apertura del modal detalle
-
-Si el cambio afecta solo la experiencia de tabla, preferir resolverlo ahi antes de tocar los filtros globales.
-
----
-
-## Estructura actual del repo
-
-```text
-src/
-  App.jsx
-  main.jsx
-  index.css
-  lib/
-    utils.js
-    colors.js
-  hooks/
-    use-click-outside.js
-    useFilteredData.js
-  data/
-    filters.js
-    processRealData.js
-  components/
-    Header.jsx
-    Footer.jsx
-    FilterPanel.jsx
-    DataTable.jsx
-    DemoPyramid.jsx
-    RegionMap.jsx
-    PageComparacion.jsx
-    ComparisonPanel.jsx
-    PageTipos.jsx
-    InternasTable.jsx
-    MorphingPopover.jsx
-    HomeCharts/
-      Layout.jsx
-      Metrics.jsx
-      Charts.jsx
-      Demographics.jsx
-      index.js
-    ui/
-      button.jsx
-      input.jsx
-      badge.jsx
-      dialog.jsx
-      pagination.jsx
-      select.jsx
-      sheet.jsx
-      table.jsx
-      tooltip.jsx
-public/
-  data/
-    realData.json
-    clasificacion.json
-    adDetails.json
-    departamentos.geojson
-    BD_v2.csv
-dashboard/
-  documentos/
-scripts/
-  csv-to-json.js
-  verify-data.js
-scripts_viejos/
-  archivos legacy fuera del dashboard
-docs/
-  learnings/
-  brainstorms/
-```
-
----
+- `registro.json`: 21.468 anuncios en columnas, sin textos. Formatos de la Biblioteca: video, imagen, carrusel, dinamico, otro. `anuncios/NN.json`: texto y demografia, a demanda.
+- **El gasto sale de `anuncios_texto_v4_1.csv`, ya en dolares.** Hasta el 2026-11-24 se convertia dos veces (US$ 1.092.579 en
+  vez de 1.501.086). No volver a usar `realData.json` como fuente: `realData.json`, `adDetails.json` y `BD_v2.csv` quedaron en
+  `public/data/` pero el build los borra.
+- Publicaciones: solo 2023-10-01 a 2024-11-24, con fecha y vinculo alto/medio («seguro»/«probable»). **Nunca comentarios ni
+  datos de quien comenta.** Los medios no se suben sin preguntar.
 
 ## Convenciones
 
-- textos en espanol (Uruguay)
-- usar `toLocaleString('es-UY')` para miles y formato numerico visible
-- no agregar dependencias nuevas salvo necesidad concreta
-- las tipologias son multi-etiqueta; sus porcentajes no suman 100%
-- partidos normalizados: `Frente Amplio`, `Partido Nacional`, `Partido Colorado`, `Otros`
-- mantener la paleta y los tokens existentes salvo pedido explicito
+- espanol de Uruguay, frases cortas; numeros con los formatos de `estadistica.js`
+- exploracion descriptiva; conclusiones solo en Informe
+- todo grafico usa `Figura`: fuente, N, tabla y CSV; intervalos cuando hay muestra; el color nunca va solo
+- sin cajas, rotulos en mayuscula, pildoras, sombras, gradientes, desenfoques ni animaciones
+- parametros de la URL siempre validados contra listas; sin `innerHTML`; la CSP no admite estilos ni scripts en linea
+- sin dependencias nuevas sin necesidad
 
----
+## Pendiente
 
-## Estado actual y deuda tecnica real
-
-Puntos importantes confirmados:
-
-- `PageTipos.jsx` sigue usando D3
-- `RegionMap.jsx` sigue en uso dentro de `DataTable.jsx`
-- el build de produccion compila correctamente con `npm.cmd run build`
-- aparecen warnings de `lightningcss` por reglas del ecosistema Tailwind, pero no bloquean el build
-
-Archivos grandes que conviene vigilar:
-
-- `src/components/DataTable.jsx`
-- `src/App.jsx`
-- `src/data/processRealData.js`
-- `src/components/PageTipos.jsx`
-- `src/components/HomeCharts/Charts.jsx`
-
-Deuda tecnica prioritaria:
-
-1. partir `DataTable.jsx` si sigue creciendo
-2. extraer `PageMetodologia` y `PageEquipo` desde `App.jsx`
-3. migrar `PageTipos.jsx` de D3 a Recharts
-4. revisar dependencias potencialmente sobrantes antes de nuevas instalaciones
+1. rutas propias por pagina (hoy `?pagina=`), para buscadores y vistas previas
+2. LCP de Informe (3,0 s en celular lento)
+3. monitoreo, MFA, proteccion de rama, previews privados (ver auditoria)
+4. decidir que hacer con `realData.json`, `adDetails.json`, `documentos/`, `scripts_viejos/` en un repo publico
 
 ---
 

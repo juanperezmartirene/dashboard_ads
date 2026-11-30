@@ -2,21 +2,29 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import fs from 'fs'
-import compression from 'vite-plugin-compression'
+
+// Medios del dashboard (2026-11-23): los videos y portadas del corpus se leen de la copia canónica del proyecto
+// (corpus/raw/media, misma estructura videos/elecciones_2024/...). La copia que había en dashboard/documentos/media se borró para no
+// tener el corpus dos veces (el disco es exFAT: no admite enlaces). Ahí quedan solo los archivos que no están en el corpus.
+const MEDIA_ROOTS = [
+  path.resolve(__dirname, './dashboard/documentos/media'),
+  path.resolve(__dirname, '../corpus/raw/media'),
+]
 
 function serveMediaPlugin() {
-  const mediaRoot = path.resolve(__dirname, './dashboard/documentos/media')
   return {
     name: 'serve-media',
     configureServer(server) {
       server.middlewares.use('/media', (req, res, next) => {
-        const filePath = path.resolve(mediaRoot, decodeURIComponent(req.url).replace(/^\/+/, ''))
-        // Security: Reject path traversal attempts (paths outside mediaRoot)
-        if (!filePath.startsWith(mediaRoot)) {
-          next()
-          return
+        const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '')
+        let filePath = null
+        for (const mediaRoot of MEDIA_ROOTS) {
+          const candidato = path.resolve(mediaRoot, rel)
+          // Security: Reject path traversal attempts (paths outside mediaRoot)
+          if (!candidato.startsWith(mediaRoot + path.sep)) continue
+          if (fs.existsSync(candidato) && fs.statSync(candidato).isFile()) { filePath = candidato; break }
         }
-        if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+        if (filePath) {
           res.setHeader('Access-Control-Allow-Origin', '*')
           const ext = path.extname(filePath).toLowerCase()
           const mimeTypes = {
@@ -33,23 +41,19 @@ function serveMediaPlugin() {
   }
 }
 
-function removeRawDataPlugin() {
+// Al sitio solo llega lo que está en esta lista de public/data; el resto son insumos o restos locales
+// (p. ej. BD_v2.csv tiene enlaces con credenciales) y se borran de dist.
+const DATOS_PUBLICOS = ['proyecto', 'departamentos.geojson']
+function soloDatosPublicos() {
+  let salida = 'dist'
   return {
-    name: 'remove-raw-data-from-build',
+    name: 'solo-datos-publicos',
+    apply: 'build',
+    configResolved(c) { salida = path.resolve(c.root, c.build.outDir) },
     closeBundle() {
-      const files = [
-        path.resolve(__dirname, './dist/data/BD_v2.csv'),
-        path.resolve(__dirname, './dist/data/BD_v2.csv.gz'),
-        path.resolve(__dirname, './dist/data/realData.json'),
-        path.resolve(__dirname, './dist/data/realData.json.gz'),
-        path.resolve(__dirname, './dist/data/adDetails.json'),
-        path.resolve(__dirname, './dist/data/adDetails.json.gz'),
-        path.resolve(__dirname, './dist/data/clasificacion.json'),
-        path.resolve(__dirname, './dist/data/clasificacion.json.gz'),
-      ]
-      files.forEach(file => {
-        if (fs.existsSync(file)) fs.rmSync(file)
-      })
+      const dir = path.join(salida, 'data')
+      if (!fs.existsSync(dir)) return
+      fs.readdirSync(dir).filter(f => !DATOS_PUBLICOS.includes(f)).forEach(f => fs.rmSync(path.join(dir, f), { recursive: true, force: true }))
     },
   }
 }
@@ -58,32 +62,12 @@ export default defineConfig({
   plugins: [
     react(),
     serveMediaPlugin(),
-    compression({ algorithm: 'gzip', ext: '.gz', threshold: 1024 * 100 }),
-    removeRawDataPlugin(),
+    soloDatosPublicos(),
   ],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
-            return 'vendor-react'
-          }
-          if (id.includes('node_modules/d3') || id.includes('node_modules/d3-')) {
-            return 'vendor-d3'
-          }
-          if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
-            return 'vendor-motion'
-          }
-          if (id.includes('node_modules/recharts')) {
-            return 'vendor-recharts'
-          }
-        },
-      },
-    },
-  },
+  build: { sourcemap: false, target: 'es2022' },
 })
