@@ -36,9 +36,9 @@ test('reconocer enlaces pegados', () => {
   assert.equal(reconocerEnlace('https://www.instagram.com/reel/C6_a-b/?x=1', reg, pubs), 'p:ig:C6_a-b')
   assert.equal(reconocerEnlace('hola', reg, pubs), null)
 })
-test('registro: 21.468 anuncios (13.310 de 2024 + 8.158 de 2026), columnas parejas, ids únicos y como texto', () => {
+test('registro: 21.477 anuncios (13.310 de 2024 + 8.167 de 2026), columnas parejas, ids únicos y como texto', () => {
   const r = leer('registro')
-  assert.equal(r.n, 21468)
+  assert.equal(r.n, 21477)
   Object.entries(r).filter(([k]) => !['n', 'dic'].includes(k)).forEach(([k, v]) => assert.equal(v.length, r.n, k))
   assert.equal(new Set(r.id).size, r.n)
   assert.ok(r.id.every(i => typeof i === 'string' && /^\d+$/.test(i)))
@@ -53,13 +53,16 @@ test('gasto: suma igual al control, dentro del rango, y los pesos no se conviert
 })
 test('formatos, etapas y clasificación coinciden con las fuentes', () => {
   const r = leer('registro'), m = leer('meta').registro
-  assert.deepEqual(m.tipos, { video: 12878, imagen: 4830, carrusel: 2448, dinamico: 1166, otro: 146 })
-  assert.deepEqual(m.etapas, { Internas: 11480, Nacionales: 9306, Balotaje: 682 })
+  assert.deepEqual(m.tipos, { video: 12879, imagen: 4918, carrusel: 2467, dinamico: 1175, otro: 38 })
+  assert.deepEqual(m.etapas, { Internas: 11484, Nacionales: 9310, Balotaje: 683 })
   const cl = leer('clasificacion')
-  assert.equal(cl.n, 20029)
-  assert.equal(r.mask.filter(x => x >= 0).length, 20029)
+  assert.equal(cl.n, 20038)
+  assert.equal(r.mask.filter(x => x >= 0).length, 20038)
   const { k } = contarMensajes(cl.cat.map(mask => ({ mask })))
-  assert.equal(k[CATEGORIAS.findIndex(c => c.key === 'attack')], 2023)
+  assert.equal(k[CATEGORIAS.findIndex(c => c.key === 'attack')], 2021)
+  // declaración de IA (contains_digital_created_media): 129 del corpus de la tesis v27 + 8 de la muestra codificada a mano
+  assert.equal(r.ia.reduce((a, b) => a + b, 0), m.declaracion_ia)
+  assert.equal(m.declaracion_ia, 137)
 })
 test('publicaciones: período, vínculo, sin comentarios ni datos de personas', () => {
   const p = leer('publicaciones'), [desde, hasta] = p.periodo

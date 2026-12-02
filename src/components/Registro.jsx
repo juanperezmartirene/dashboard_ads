@@ -22,11 +22,12 @@ export default function Registro({ filas, registro }) {
   const [enTexto, setEnTexto] = useState(false)
   const [conPub, setConPub] = useParam('pub', '', ['si', 'no'])
   const [pageId, setPageId] = useParam('cuenta', '')
+  const [ia, setIa] = useParam('ia', '', ['si', 'no'])
   const [orden, setOrden] = useState({ k: 'gasto', desc: true })
   const [pagina, setPagina] = useState(0)
   const [textos, setTextos] = useState(null)
   const { datos: pubs } = useDatos(cargarPublicaciones)
-  useEffect(() => setPagina(0), [filas, q, enTexto, conPub, pageId, orden])
+  useEffect(() => setPagina(0), [filas, q, enTexto, conPub, pageId, ia, orden])
   useEffect(() => {
     if (!enTexto || textos) return undefined
     let vivo = true
@@ -45,17 +46,18 @@ export default function Registro({ filas, registro }) {
     let l = filas.filter(f =>
       (!pageId || f.pageId === pageId) &&
       (!conPub || (conPub === 'si') === (f.fb != null || f.ig != null)) &&
+      (!ia || (ia === 'si') === f.ia) &&
       (!t || f.id.includes(t) || norm(f.cuenta).includes(t) || norm(f.candidato).includes(t) || norm(f.lista).includes(t) || (usarTexto && textos[f.i].includes(t))))
     const val = orden.k === 'inter' ? inter : (f) => f[orden.k]
     l = l.map(f => [f, val(f)]).sort(([, a], [, b]) => (typeof a === 'string' ? a.localeCompare(b, 'es') : a - b) * (orden.desc ? -1 : 1)).map(([f]) => f)
     return l
-  }, [filas, q, enTexto, textos, conPub, pageId, orden, pubs])
+  }, [filas, q, enTexto, textos, conPub, pageId, ia, orden, pubs])
 
   const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA))
   const vis = lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA)
   const bajar = () => descargarCsv('anuncios',
-    ['id', 'cuenta', 'partido', 'etapa', 'departamento', 'formato', 'inicio', 'fin', 'gasto_min_usd', 'gasto_max_usd', 'impresiones_min', 'impresiones_max', 'tipos_de_mensaje', 'enlace_anuncio', 'publicacion_facebook', 'publicacion_instagram'],
-    lista.map(f => [`${f.id} `, f.cuenta, f.partido, f.etapa, f.depto, f.formato, f.inicio, f.fin, f.gastoMin, f.gastoMax, f.impMin, f.impMax ?? '', f.mask < 0 ? 'sin clasificar' : categoriasDe(f).map(c => c.label).join(' | '),
+    ['id', 'cuenta', 'partido', 'etapa', 'departamento', 'formato', 'inicio', 'fin', 'gasto_min_usd', 'gasto_max_usd', 'impresiones_min', 'impresiones_max', 'tipos_de_mensaje', 'declaracion_ia', 'enlace_anuncio', 'publicacion_facebook', 'publicacion_instagram'],
+    lista.map(f => [`${f.id} `, f.cuenta, f.partido, f.etapa, f.depto, f.formato, f.inicio, f.fin, f.gastoMin, f.gastoMax, f.impMin, f.impMax ?? '', f.mask < 0 ? 'sin clasificar' : categoriasDe(f).map(c => c.label).join(' | '), f.ia ? 'si' : 'no',
       urlAnuncio(f.id), pub(f, 'fb') ? urlPublicacion(pub(f, 'fb')) : '', pub(f, 'ig') ? urlPublicacion(pub(f, 'ig')) : '']))
 
   return (
@@ -68,6 +70,7 @@ export default function Registro({ filas, registro }) {
           <input type="checkbox" className="size-4 accent-ucu" checked={enTexto} onChange={e => setEnTexto(e.target.checked)} />Buscar también en el texto (baja 2,4 MB)
         </label>
         <Lista etiqueta="Publicación vinculada" valor={conPub} onChange={setConPub} opciones={[{ value: 'si', label: 'Con publicación' }, { value: 'no', label: 'Sin publicación' }]} />
+        <Lista etiqueta="Declaración de IA" valor={ia} onChange={setIa} opciones={[{ value: 'si', label: 'Con declaración' }, { value: 'no', label: 'Sin declaración' }]} />
       </div>
       {enTexto && !textos && <p role="status" className="text-sm text-suave mb-2">Bajando los textos…</p>}
       {textos === 'error' && <p role="alert" className="text-sm mb-2">No se pudieron bajar los textos; la búsqueda usa solo cuenta, candidato, lista e ID.</p>}
@@ -119,7 +122,7 @@ export default function Registro({ filas, registro }) {
         <button type="button" className="boton" disabled={pagina >= paginas - 1} onClick={() => setPagina(p => p + 1)}>Siguiente</button>
         <button type="button" className="boton ml-auto" onClick={bajar} disabled={!lista.length}><Download className="size-4" aria-hidden />Descargar esta lista (CSV)</button>
       </div>
-      <p className="mt-2 text-xs text-suave max-w-3xl">Gasto e impresiones: rangos que informa Meta, el gasto convertido a dólares. Publicación: reacciones en Facebook o me gusta en Instagram de la publicación que el anuncio impulsó, cuando pudimos vincularla.</p>
+      <p className="mt-2 text-xs text-suave max-w-3xl">Gasto e impresiones: rangos que informa Meta, el gasto convertido a dólares. Publicación: reacciones en Facebook o me gusta en Instagram de la publicación que el anuncio impulsó, cuando pudimos vincularla. Declaración de IA: el anunciante indicó a Meta que el anuncio tiene contenido creado o alterado digitalmente; lo declara el anunciante, no es una detección automática.</p>
     </div>
   )
 }

@@ -37,7 +37,7 @@ export const cargarRegistro = () => unaVez('filas-registro', async () => {
       partido: d.dic.partido[d.partido[i]], etapa: d.dic.etapa[d.etapa[i]], depto, alcance: alcanceDe(depto),
       formato: d.dic.tipo[d.tipo[i]], candidato: d.dic.candidato[d.candidato[i]], lista: d.dic.lista[d.lista[i]],
       gastoMin: d.glow[i], gastoMax: d.gupp[i], gasto: d.gasto[i], impMin: d.ilow[i], impMax: d.iupp[i], imp: d.imp[i],
-      red: d.red[i], mask: d.mask[i], fb: d.fb[i], ig: d.ig[i], nivel: d.nivel[i],
+      red: d.red[i], mask: d.mask[i], fb: d.fb[i], ig: d.ig[i], nivel: d.nivel[i], ia: d.ia?.[i] === 1,
     }
   })
   return { filas, porId: new Map(filas.map(f => [f.id, f])) }

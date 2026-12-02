@@ -46,9 +46,9 @@ SALIDA_P = SALIDA / "proyecto"
 
 EXP = RAIZ / "estudios" / "experimentos-clasificacion" / "comparacion_modelos_contexto"
 AMP = RAIZ / "estudios" / "experimentos-clasificacion" / "ampliacion_sin_video_v1"
-# Desde el 30-nov-2026 (tesis v24): corpus integrado, N = 20.029 = 11.871 de la descarga de 2024 + 8.158 de la descarga completa
+# Desde el 2-dic-2026 (tesis v27): corpus integrado, N = 20.038 = 11.871 de la descarga de 2024 + 8.167 de la descarga completa
 # de 2026 (la de 2024 había usado search_terms="NULL", que devuelve casi solo videos). El sitio no distingue las descargas.
-CORPUS = AMP / "data" / "tesis_v24" / "anuncios_tesis_v24_descriptivos.csv"
+CORPUS = AMP / "data" / "tesis_v27" / "anuncios_tesis_v27_descriptivos.csv"   # v24 hasta el 2-dic (20.029)
 AMP_FINAL = AMP / "data" / "ampliacion_final.csv"                       # anuncios de 2026 de páginas del corpus (con decisiones de Juan)
 AMP_OCR = AMP / "data" / "insumo_ampliacion_api_ocr.csv"               # cuerpo y OCR (PaddleOCR) de esos anuncios
 PAG_NUEVAS = AMP / "data" / "paginas_nuevas_final.csv"                 # anuncios de las 25 páginas nuevas de campaña
@@ -108,8 +108,8 @@ def _escribir(ruta: Path, datos, indent=None) -> None:
 
 def cargar_corpus() -> pd.DataFrame:
     c = pd.read_csv(CORPUS, dtype={"id": str, "page_id": str})
-    if len(c) != 20029:
-        raise SystemExit(f"El corpus analítico tiene {len(c)} filas; se esperaban 20.029 (tesis v24).")
+    if len(c) != 20038:
+        raise SystemExit(f"El corpus analítico tiene {len(c)} filas; se esperaban 20.038 (tesis v27).")
     c["ad_delivery_start_time"] = c["inicio"].astype(str).str[:10]
     c["tipo"] = c["medio"].map(MEDIO_A_TIPO)
     if not c["ad_delivery_start_time"].str.match(r"20\d\d-\d\d-\d\d").all() or c["tipo"].isna().any():
@@ -127,7 +127,7 @@ def clasificacion(c: pd.DataFrame) -> dict:
     meses = sorted(c["mes"].unique())
     ix = lambda col, valores: [valores.index(v) for v in c[col]]
     return {
-        "descripcion": "Corpus analítico de la tesis v24 (descargas de 2024 y 2026 integradas): anuncios fuera de la muestra "
+        "descripcion": "Corpus analítico de la tesis v27 (descargas de 2024 y 2026 integradas): anuncios fuera de la muestra "
                        "codificada a mano y no excluidos. Clasificación del modelo final (ensamble mmBERT, 3 semillas).",
         "n": int(len(c)),
         "categorias": [k for _, k in CATS],
@@ -375,6 +375,9 @@ def registro_sitio(c: pd.DataFrame, por_anuncio: dict, nivel: dict) -> tuple[dic
     tp = c.set_index("id")["tipo"].combine_first(tp_viejo)       # formato de la Biblioteca si está en el corpus integrado
     crudo = pd.read_csv(CRUDO, dtype=str, keep_default_na=False, usecols=["id", "currency", "spend_low", "spend_upp"]).set_index("id")
     masc = c.set_index("id")["mascara"].astype(int)
+    con = sqlite3.connect(f"file:{BASE_CAPTURA.as_posix()}?mode=ro", uri=True)   # solo lectura
+    con_ia = {str(r[0]) for r in con.execute("SELECT ad_archive_id FROM anuncios_biblioteca WHERE contenido_digital = 1")}
+    con.close()
     v = v.sort_values(["ad_delivery_start_time", "id"]).reset_index(drop=True)
 
     def num(col):
@@ -427,6 +430,9 @@ def registro_sitio(c: pd.DataFrame, por_anuncio: dict, nivel: dict) -> tuple[dic
         "fb": [(por_anuncio.get(i) or [None, None])[0] for i in v["id"]],
         "ig": [(por_anuncio.get(i) or [None, None])[1] for i in v["id"]],
         "nivel": [nivel.get(i, 0) for i in v["id"]],          # bits: 1 fb seguro, 2 ig seguro
+        # 1 = el anunciante declaró a Meta «contenido creado o alterado digitalmente» (contains_digital_created_media de la
+        # Biblioteca, capturado por la extensión). Es la declaración del anunciante, no una detección automática (2-dic).
+        "ia": [int(i in con_ia) for i in v["id"]],
     }
     demo, partes, busq = [], {}, []
     fuera = Counter()
@@ -466,7 +472,7 @@ def registro_sitio(c: pd.DataFrame, por_anuncio: dict, nivel: dict) -> tuple[dic
                "impresiones_sin_tope": int((iupp.isna() & ilow.notna()).sum()), "sin_impresiones": sin_impresiones, "cuentas": int(v["page_id"].nunique()),
                "gasto_distinto_del_crudo": int((~ok).sum()),
                "tipos": dict(Counter(tp[i] for i in v["id"])), "etapas": dict(Counter(v["tipo_eleccion"])),
-               "videos_clasificados": len(videos),
+               "videos_clasificados": len(videos), "declaracion_ia": int(sum(reg["ia"])),
                "videos_clasificados_sin_transcripcion": int((v.loc[v["id"].isin(videos), "transcripcion_v4"].str.strip() == "").sum())}
     return reg, partes, busq, {"edades": EDADES, "valores": demo}, control
 

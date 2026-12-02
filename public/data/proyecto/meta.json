@@ -1,42 +1,43 @@
 {
- "generado": "2026-11-30T14:20:56",
+ "generado": "2026-12-02T14:48:58",
  "clasificacion": {
-  "n": 20029,
+  "n": 20038,
   "fecha_datos": "2026-11-30",
   "etapas": {
-   "Internas": 10762,
-   "Nacionales": 8659,
-   "Balotaje": 608
+   "Internas": 10766,
+   "Nacionales": 8663,
+   "Balotaje": 609
   }
  },
  "registro": {
-  "anuncios": 21468,
-  "gasto_usd": 2018003,
-  "impresiones": 1417511625,
+  "anuncios": 21477,
+  "gasto_usd": 2018400,
+  "impresiones": 1417771120,
   "impresiones_sin_tope": 228,
   "sin_impresiones": 136,
   "cuentas": 711,
   "gasto_distinto_del_crudo": 0,
   "tipos": {
-   "carrusel": 2448,
-   "video": 12878,
-   "imagen": 4830,
-   "otro": 146,
-   "dinamico": 1166
+   "carrusel": 2467,
+   "video": 12879,
+   "imagen": 4918,
+   "otro": 38,
+   "dinamico": 1175
   },
   "etapas": {
-   "Internas": 11480,
-   "Nacionales": 9306,
-   "Balotaje": 682
+   "Internas": 11484,
+   "Nacionales": 9310,
+   "Balotaje": 683
   },
-  "videos_clasificados": 11552,
-  "videos_clasificados_sin_transcripcion": 1028
+  "videos_clasificados": 11553,
+  "declaracion_ia": 137,
+  "videos_clasificados_sin_transcripcion": 1029
  },
  "publicaciones": {
-  "vinculo_calculado": "2026-11-30",
-  "captura_hasta": "2026-11-27",
-  "publicaciones_fb": 6405,
-  "publicaciones_ig": 3217,
-  "anuncios_corpus_vinculados": 10066
+  "vinculo_calculado": "2026-12-02",
+  "captura_hasta": "2026-12-01",
+  "publicaciones_fb": 7300,
+  "publicaciones_ig": 3239,
+  "anuncios_corpus_vinculados": 10982
  }
 }
