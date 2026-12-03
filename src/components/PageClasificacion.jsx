@@ -1,4 +1,4 @@
-// Clasificación: los seis tipos de mensaje en el corpus analítico de la tesis v24 (N = 20.029). Solo datos: la lectura
+// Clasificación: los seis tipos de mensaje en el corpus analítico de la tesis v28 (N = 20.038). Solo datos: la lectura
 // de los resultados está en Informe. Todo se calcula en el navegador.
 import { useMemo, useState } from 'react'
 import { CATEGORIAS, CAT_POR_KEY, ALCANCES, ESTILO, ETAPAS, FORMATOS, FORMATO_LABEL, PARTIDOS } from '@/data/categorias'

@@ -1,8 +1,8 @@
 {
- "generado": "2026-12-02T14:48:58",
+ "generado": "2026-12-02T23:26:17",
  "clasificacion": {
   "n": 20038,
-  "fecha_datos": "2026-11-30",
+  "fecha_datos": "2026-12-02",
   "etapas": {
    "Internas": 10766,
    "Nacionales": 8663,
@@ -31,7 +31,7 @@
   },
   "videos_clasificados": 11553,
   "declaracion_ia": 137,
-  "videos_clasificados_sin_transcripcion": 1029
+  "videos_clasificados_sin_transcripcion": 680
  },
  "publicaciones": {
   "vinculo_calculado": "2026-12-02",

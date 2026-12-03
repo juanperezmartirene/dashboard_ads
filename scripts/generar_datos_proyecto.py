@@ -48,7 +48,7 @@ EXP = RAIZ / "estudios" / "experimentos-clasificacion" / "comparacion_modelos_co
 AMP = RAIZ / "estudios" / "experimentos-clasificacion" / "ampliacion_sin_video_v1"
 # Desde el 2-dic-2026 (tesis v27): corpus integrado, N = 20.038 = 11.871 de la descarga de 2024 + 8.167 de la descarga completa
 # de 2026 (la de 2024 había usado search_terms="NULL", que devuelve casi solo videos). El sitio no distingue las descargas.
-CORPUS = AMP / "data" / "tesis_v27" / "anuncios_tesis_v27_descriptivos.csv"   # v24 hasta el 2-dic (20.029)
+CORPUS = AMP / "data" / "tesis_v28" / "anuncios_tesis_v28_descriptivos.csv"   # v28: clasificación sobre el texto v5 (2-dic noche)
 AMP_FINAL = AMP / "data" / "ampliacion_final.csv"                       # anuncios de 2026 de páginas del corpus (con decisiones de Juan)
 AMP_OCR = AMP / "data" / "insumo_ampliacion_api_ocr.csv"               # cuerpo y OCR (PaddleOCR) de esos anuncios
 PAG_NUEVAS = AMP / "data" / "paginas_nuevas_final.csv"                 # anuncios de las 25 páginas nuevas de campaña
@@ -57,6 +57,7 @@ API_COMPLETA = RAIZ / "corpus" / "interim" / "api_completa_2026" / "anuncios_api
 ENSAMBLE = EXP / "data" / "anuncios_clasificados_mmbert_ensamble.csv"                      # 13.280 con predicción
 TEST = EXP / "config" / "modelo_final" / "test_predicciones_ensamble.csv"                  # test n = 209
 TEXTO = RAIZ / "corpus" / "processed" / "anuncios_texto_v4_1.csv"
+TEXTO_V5 = RAIZ / "corpus" / "interim" / "texto_v5" / "anuncios_texto_v5.csv"   # texto congelado el 2-dic (provenance §10)
 CRUDO = RAIZ / "corpus" / "raw" / "api" / "anuncios_descarga_api.csv"   # solo para controlar el gasto
 TIPOS = RAIZ / "corpus" / "interim" / "tipos_anuncios.csv"
 BASE_CAPTURA = RAIZ / "corpus" / "interim" / "facebook_frontend" / "biblioteca" / "biblioteca.sqlite"
@@ -109,7 +110,7 @@ def _escribir(ruta: Path, datos, indent=None) -> None:
 def cargar_corpus() -> pd.DataFrame:
     c = pd.read_csv(CORPUS, dtype={"id": str, "page_id": str})
     if len(c) != 20038:
-        raise SystemExit(f"El corpus analítico tiene {len(c)} filas; se esperaban 20.038 (tesis v27).")
+        raise SystemExit(f"El corpus analítico tiene {len(c)} filas; se esperaban 20.038 (tesis v28).")
     c["ad_delivery_start_time"] = c["inicio"].astype(str).str[:10]
     c["tipo"] = c["medio"].map(MEDIO_A_TIPO)
     if not c["ad_delivery_start_time"].str.match(r"20\d\d-\d\d-\d\d").all() or c["tipo"].isna().any():
@@ -127,8 +128,8 @@ def clasificacion(c: pd.DataFrame) -> dict:
     meses = sorted(c["mes"].unique())
     ix = lambda col, valores: [valores.index(v) for v in c[col]]
     return {
-        "descripcion": "Corpus analítico de la tesis v27 (descargas de 2024 y 2026 integradas): anuncios fuera de la muestra "
-                       "codificada a mano y no excluidos. Clasificación del modelo final (ensamble mmBERT, 3 semillas).",
+        "descripcion": "Corpus analítico de la tesis v28 (descargas de 2024 y 2026 integradas): anuncios fuera de la muestra "
+                       "codificada a mano y no excluidos. Clasificación del modelo final (ensamble mmBERT, 3 semillas) sobre el texto v5.",
         "n": int(len(c)),
         "categorias": [k for _, k in CATS],
         "dic": {"etapa": list(ETAPAS.values()), "partido": PARTIDOS, "alcance": list(ALCANCES.values()),
@@ -371,6 +372,14 @@ def registro_sitio(c: pd.DataFrame, por_anuncio: dict, nivel: dict) -> tuple[dic
     v = pd.concat([v24, anuncios_2026(c)], ignore_index=True).fillna("")
     if not v["id"].is_unique:
         raise SystemExit("Hay anuncios repetidos entre la descarga de 2024 y la de 2026.")
+    # Texto v5 (2-dic): cuerpo, OCR y transcripción del texto congelado, que es el que leyó el clasificador de la tesis v28. Los
+    # anuncios que no están en el texto v5 conservan el de v4.1 / API.
+    t5 = pd.read_csv(TEXTO_V5, dtype=str, keep_default_na=False,
+                     usecols=["id", "texto_cuerpo", "texto_ocr", "transcripcion"]).set_index("id")
+    en5 = v["id"].isin(t5.index)
+    for col, c5 in (("texto_cuerpo_v4", "texto_cuerpo"), ("texto_ocr_v4", "texto_ocr"), ("transcripcion_v4", "transcripcion")):
+        v.loc[en5, col] = v.loc[en5, "id"].map(t5[c5]).to_numpy()
+    print(f"  texto v5 para {int(en5.sum()):,} de {len(v):,} anuncios")
     tp_viejo = pd.read_csv(TIPOS, dtype=str, keep_default_na=False, usecols=["id", "tipo"]).set_index("id")["tipo"].map(TIPO_VIEJO)
     tp = c.set_index("id")["tipo"].combine_first(tp_viejo)       # formato de la Biblioteca si está en el corpus integrado
     crudo = pd.read_csv(CRUDO, dtype=str, keep_default_na=False, usecols=["id", "currency", "spend_low", "spend_upp"]).set_index("id")

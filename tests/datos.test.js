@@ -59,8 +59,8 @@ test('formatos, etapas y clasificación coinciden con las fuentes', () => {
   assert.equal(cl.n, 20038)
   assert.equal(r.mask.filter(x => x >= 0).length, 20038)
   const { k } = contarMensajes(cl.cat.map(mask => ({ mask })))
-  assert.equal(k[CATEGORIAS.findIndex(c => c.key === 'attack')], 2021)
-  // declaración de IA (contains_digital_created_media): 129 del corpus de la tesis v27 + 8 de la muestra codificada a mano
+  assert.equal(k[CATEGORIAS.findIndex(c => c.key === 'attack')], 2039)
+  // declaración de IA (contains_digital_created_media): 129 del corpus de la tesis v28 + 8 de la muestra codificada a mano
   assert.equal(r.ia.reduce((a, b) => a + b, 0), m.declaracion_ia)
   assert.equal(m.declaracion_ia, 137)
 })
